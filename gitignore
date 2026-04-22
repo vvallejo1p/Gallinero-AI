@@ -1,0 +1,47 @@
+# ========================
+# PYTHON (detección)
+# ========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.pt          # modelos YOLO — son pesados, no van al repo
+*.weights
+venv/
+.venv/
+env/
+.env
+
+# ========================
+# NEXT.JS (tu app/dashboard)
+# ========================
+node_modules/
+.next/
+out/
+build/
+.vercel
+
+# ========================
+# VARIABLES DE ENTORNO
+# ========================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# ========================
+# SISTEMA OPERATIVO
+# ========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ========================
+# EDITORES
+# ========================
+.vscode/
+.idea/
+*.swp
+*.swo

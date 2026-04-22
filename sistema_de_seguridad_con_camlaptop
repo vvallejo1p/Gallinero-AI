@@ -1,0 +1,40 @@
+import cv2
+from ultralytics import YOLO
+import requests
+from datetime import datetime
+
+# Cargar modelo YOLOv8 nano
+model = YOLO("yolov8n.pt")
+
+# Abrir cámara de laptop (0 = cámara integrada)
+cap = cv2.VideoCapture(0)
+
+def enviar_alerta(objeto):
+    print(f"⚠️ ALERTA: Se detectó {objeto}")
+
+while True:
+    ret, frame = cap.read()
+    if not ret:
+        break
+
+    results = model(frame)
+
+    for r in results:
+        for box in r.boxes:
+            cls = int(box.cls[0])
+            label = model.names[cls]
+
+            # Solo mostrar alerta si es amenaza
+            if label in ["dog", "cat"]:
+                enviar_alerta(label)
+            # Humanos y aves (gallinas) → no mostrar nada en consola
+
+    # Mostrar video con anotaciones
+    annotated_frame = results[0].plot()
+    cv2.imshow("Detección Laptop", annotated_frame)
+
+    if cv2.waitKey(1) & 0xFF == ord('q'):
+        break
+
+cap.release()
+cv2.destroyAllWindows()

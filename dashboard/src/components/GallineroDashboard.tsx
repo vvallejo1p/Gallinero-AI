@@ -9,6 +9,7 @@ import {
   Smartphone, Bell, Activity, Filter, PawPrint, Users, Calendar,
   Moon, Sun
 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 // --- Tipos ---
 type ThreatClass = 'Perro' | 'Gato' | 'Humano';
@@ -68,7 +69,7 @@ export default function App() {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [systemActive, setSystemActive] = useState(true);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('semana');
-  const [mockAlerts] = useState<Alert[]>(() => generateMockData());
+  const [mockAlerts, setMockAlerts] = useState<Alert[]>(() => generateMockData());
   const [latency, setLatency] = useState<string>('...');
   const [uptime, setUptime] = useState<string>('0D 00H 00M');
   const mountTime = useRef(new Date());
@@ -100,6 +101,27 @@ export default function App() {
     const id = setInterval(tick, 60_000);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('alerts-realtime')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'alerts'
+      }, (payload) => {
+        const newAlert: Alert = {
+          id: payload.new.id,
+          threatClass: payload.new.class as ThreatClass,
+          confidence: Math.round(payload.new.confidence * 100),
+          timestamp: new Date(payload.new.timestamp).getTime(),
+          quantity: 1
+        }
+        setMockAlerts(prev => [newAlert, ...prev])
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [])
 
   // Ajustes
   const [threshold, setThreshold] = useState(85);

@@ -3,8 +3,7 @@ from ultralytics import YOLO
 import requests
 from datetime import datetime
 
-BACKEND_URL = "https://tu-app.vercel.app/api/alert"
-
+BACKEND_URL = "http://localhost:3000/api/alert"
 # Cargar modelo YOLOv8 nano
 model = YOLO("yolov8n.pt")
 

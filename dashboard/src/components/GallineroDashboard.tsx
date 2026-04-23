@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
@@ -54,7 +54,6 @@ function generateMockData(): Alert[] {
   return alerts.sort((a, b) => b.timestamp - a.timestamp);
 }
 
-const mockAlerts = generateMockData();
 
 // --- Constantes UI ---
 const COLORS: Record<ThreatClass, string> = {
@@ -69,6 +68,38 @@ export default function App() {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [systemActive, setSystemActive] = useState(true);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('semana');
+  const [mockAlerts] = useState<Alert[]>(() => generateMockData());
+  const [latency, setLatency] = useState<string>('...');
+  const [uptime, setUptime] = useState<string>('0D 00H 00M');
+  const mountTime = useRef(new Date());
+
+  useEffect(() => {
+    async function ping() {
+      try {
+        const t0 = performance.now();
+        await fetch('/api/ping');
+        setLatency(`${Math.round(performance.now() - t0)}MS`);
+      } catch {
+        setLatency('N/A');
+      }
+    }
+    ping();
+    const id = setInterval(ping, 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    function tick() {
+      const diff = Math.floor((Date.now() - mountTime.current.getTime()) / 1000);
+      const d = Math.floor(diff / 86400);
+      const h = Math.floor((diff % 86400) / 3600);
+      const m = Math.floor((diff % 3600) / 60);
+      setUptime(`${d}D ${String(h).padStart(2, '0')}H ${String(m).padStart(2, '0')}M`);
+    }
+    tick();
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   // Ajustes
   const [threshold, setThreshold] = useState(85);
@@ -221,11 +252,11 @@ export default function App() {
             <Toggle active={systemActive} onChange={setSystemActive} />
             <div className="text-right hidden sm:block">
               <p className="dark:text-zinc-600 text-slate-400">TIEMPO DE ACTIVIDAD</p>
-              <p className="font-mono dark:text-zinc-300 text-slate-700">14D 02H 45M</p>
+              <p className="font-mono dark:text-zinc-300 text-slate-700">{uptime}</p>
             </div>
             <div className="text-right hidden sm:block">
               <p className="dark:text-zinc-600 text-slate-400">SERVIDOR</p>
-              <p className="text-emerald-400 dark:text-emerald-400 text-emerald-600">LATENCY 24MS</p>
+              <p className="text-emerald-400 dark:text-emerald-400 text-emerald-600">LATENCY {latency}</p>
             </div>
           </div>
         </header>

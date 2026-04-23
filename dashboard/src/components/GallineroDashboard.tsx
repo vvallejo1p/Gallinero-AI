@@ -69,7 +69,7 @@ export default function App() {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [systemActive, setSystemActive] = useState(true);
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('semana');
-  const [mockAlerts, setMockAlerts] = useState<Alert[]>(() => generateMockData());
+  const [mockAlerts, setMockAlerts] = useState<Alert[]>([]);
   const [latency, setLatency] = useState<string>('...');
   const [uptime, setUptime] = useState<string>('0D 00H 00M');
   const mountTime = useRef(new Date());
@@ -101,6 +101,23 @@ export default function App() {
     const id = setInterval(tick, 60_000);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    supabase
+      .from('alerts')
+      .select('*')
+      .order('timestamp', { ascending: false })
+      .limit(400)
+      .then(({ data }) => {
+        if (data) setMockAlerts(data.map(a => ({
+          id: a.id,
+          threatClass: a.class as ThreatClass,
+          confidence: Math.round(a.confidence * 100),
+          timestamp: new Date(a.timestamp).getTime(),
+          quantity: 1
+        })))
+      })
+  }, [])
 
   useEffect(() => {
     const channel = supabase

@@ -17,5 +17,20 @@ export async function POST(req: NextRequest) {
     .select()
     .single()
   if (error) return Response.json({ error: error.message }, { status: 500 })
+  if (body.is_threat) {
+    try {
+      const twilio = require('twilio')(
+        process.env.TWILIO_ACCOUNT_SID,
+        process.env.TWILIO_AUTH_TOKEN
+      )
+      await twilio.messages.create({
+        body: `🚨 ALERTA GALLINERO: ${body.class} detectado con ${Math.round(body.confidence * 100)}% de confianza. ${new Date().toLocaleTimeString('es-MX')}`,
+        messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID,
+        to: process.env.TWILIO_TO_NUMBER
+      })
+    } catch (smsError) {
+      console.error('SMS failed:', smsError)
+    }
+  }
   return Response.json({ ok: true, alert: data }, { status: 201 })
 }
